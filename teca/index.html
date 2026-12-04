@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="description"
+        content="Given a text description, our method produces a compositional 3D avatar consisting of a mesh-based face and body and
+        NeRF-based hair and accessories.">
+  <meta name="keywords" content="Nerfies, D-NeRF, NeRF">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TECA: Text-Guided Generation and Editing of Compositional 3D Avatars</title>
+
+  <!-- Global site tag (gtag.js) - Google Analytics -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-PYVRSFMDRL"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+
+    function gtag() {
+      dataLayer.push(arguments);
+    }
+
+    gtag('js', new Date());
+
+    gtag('config', 'G-PYVRSFMDRL');
+  </script>
+
+  <link href="https://fonts.googleapis.com/css?family=Google+Sans|Noto+Sans|Castoro"
+        rel="stylesheet">
+
+  <link rel="stylesheet" href="./static/css/bulma.min.css">
+  <link rel="stylesheet" href="./static/css/bulma-carousel.min.css">
+  <link rel="stylesheet" href="./static/css/bulma-slider.min.css">
+  <link rel="stylesheet" href="./static/css/fontawesome.all.min.css">
+  <link rel="stylesheet"
+        href="https://cdn.jsdelivr.net/gh/jpswalsh/academicons@1/css/academicons.min.css">
+  <link rel="stylesheet" href="./static/css/index.css">
+  <link rel="stylesheet" href="./static/css/video-show.css">
+  <!-- <link rel="icon" href="./static/images/favicon.svg"> -->
+
+  <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
+  <script defer src="./static/js/fontawesome.all.min.js"></script>
+  <script src="./static/js/bulma-carousel.min.js"></script>
+  <script src="./static/js/bulma-slider.min.js"></script>
+  <script src="./static/js/index.js"></script>
+  <script src="./static/js/video-show.js"></script>
+</head>
+<body>
+
+<!-- <nav class="navbar" role="navigation" aria-label="main navigation">
+  <div class="navbar-brand">
+    <a role="button" class="navbar-burger" aria-label="menu" aria-expanded="false">
+      <span aria-hidden="true"></span>
+      <span aria-hidden="true"></span>
+      <span aria-hidden="true"></span>
+    </a>
+  </div>
+  <div class="navbar-menu">
+    <div class="navbar-start" style="flex-grow: 1; justify-content: center;">
+      <a class="navbar-item" href="https://keunhong.com">
+      <span class="icon">
+          <i class="fas fa-home"></i>
+      </span>
+      </a>
+
+      <div class="navbar-item has-dropdown is-hoverable">
+        <a class="navbar-link">
+          More Research
+        </a>
+        <div class="navbar-dropdown">
+          <a class="navbar-item" href="https://hypernerf.github.io">
+            HyperNeRF
+          </a>
+          <a class="navbar-item" href="https://nerfies.github.io">
+            Nerfies
+          </a>
+          <a class="navbar-item" href="https://latentfusion.github.io">
+            LatentFusion
+          </a>
+          <a class="navbar-item" href="https://photoshape.github.io">
+            PhotoShape
+          </a>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</nav> -->
+
+
+<section class="hero">
+  <div class="hero-body">
+    <div class="container is-max-desktop">
+      <div class="columns is-centered">
+        <div class="column has-text-centered">
+          <h1 class="title is-1 publication-title">TECA: Text-Guided Generation and Editing of Compositional 3D Avatars
+          </h1>
+          <div class="is-size-5 publication-authors">
+            <span class="author-block">
+              <a href="https://haozhang990127.github.io/">Hao Zhang</a><sup>1,2,3,*</sup>,</span>
+            <span class="author-block">
+              <a href="https://scholar.google.com/citations?user=wNQQhSIAAAAJ&hl=en&oi=ao">Yao Feng</a><sup>1,4,*</sup>,</span>
+            <span class="author-block">
+              <a href="https://kulits.github.io/">Peter Kulits</a><sup>1</sup>,
+            </span>
+            <span class="author-block">
+              <a href="https://is.mpg.de/person/ydwen">Yandong Wen</a><sup>1</sup>,
+            </span>
+            <span class="author-block">
+              <a href="https://justusthies.github.io/">Justus Thies</a><sup>1</sup>,
+            </span>
+            <span class="author-block">
+              <a href="https://ps.is.mpg.de/person/black">Michael J. Black</a><sup>1</sup
+            </span>
+          </div>
+
+          <div class="is-size-5 publication-authors">
+            <span class="author-block"><sup>1</sup>Max Planck Institute for Intelligent Systems</span>, 
+            <span class="author-block"><sup>2</sup>Tsinghua University</span>, 
+            <span class="author-block"><sup>3</sup>RWTH Aachen University</span>, 
+            <span class="author-block"><sup>4</sup>ETH Zurich</span> 
+            <span class="author-block"><sup>*</sup>Equal contribution</span>
+            <!-- <span class="author-block"><sup>⚑</sup>Project lead</span> -->
+          </div>
+
+          <div class="column has-text-centered">
+            <div class="publication-links">
+              <!-- PDF Link. -->
+              <!-- <span class="link-block">
+                <a href="https://arxiv.org/pdf/2011.12948"
+                   class="external-link button is-normal is-rounded is-dark">
+                  <span class="icon">
+                      <i class="fas fa-file-pdf"></i>
+                  </span>
+                  <span>Paper</span>
+                </a>
+              </span> -->
+              <span class="link-block">
+                <a href="https://arxiv.org/abs/2309.07125"
+                   class="external-link button is-normal is-rounded is-dark">
+                  <span class="icon">
+                      <i class="ai ai-arxiv"></i>
+                  </span>
+                  <span>arXiv</span>
+                </a>
+              </span>
+              <!-- Video Link. -->
+              <span class="link-block">
+                <a href="https://www.youtube.com/watch?v=W7NDJt2HJxM"
+                   class="external-link button is-normal is-rounded is-dark">
+                  <span class="icon">
+                      <i class="fab fa-youtube"></i>
+                  </span>
+                  <span>Video</span>
+                </a>
+              </span>
+              <!-- Code Link. -->
+              <span class="link-block">
+                <a href="https://github.com/HaoZhang990127/TECA"
+                   class="external-link button is-normal is-rounded is-dark">
+                  <span class="icon">
+                      <i class="fab fa-github"></i>
+                  </span>
+                  <span>Code (coming soon)</span>
+                  </a>
+              </span>
+              <!-- Dataset Link. -->
+              <!-- <span class="link-block">
+                <a href="https://github.com/google/nerfies/releases/tag/0.1"
+                   class="external-link button is-normal is-rounded is-dark">
+                  <span class="icon">
+                      <i class="far fa-images"></i>
+                  </span>
+                  <span>Data</span>
+                  </a> -->
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<section class="hero teaser">
+  <div class="container is-max-desktop">
+    <div class="hero-body">
+      <img src="./static/images/teaser.png" height="150%" />
+      <h2 class="subtitle has-text-centered" style="padding-top: 10px">
+        <p>
+          <span class="dnerf"></span> Given a <b>text</b> description, our method produces a <b>compositional 3D avatar</b> consisting of a mesh-based face and body and
+        NeRF-based hair, clothing and other accessories.
+        </p>
+      </h2>
+    </div>
+  </div>
+</section>
+
+
+
+
+
+
+<!-- <section class="hero is-light is-small">
+  <div class="hero-body">
+    <div class="container">
+      <div id="results-carousel" class="carousel results-carousel"> -->
+        
+        <!-- <div class="item item-steve">
+          <video poster="" id="steve" autoplay controls muted loop playsinline height="100%">
+            <source src="./static/videos/steve.mp4"
+                    type="video/mp4">
+          </video>
+          <video poster="" id="steve" autoplay controls muted loop playsinline height="100%">
+            <source src="./static/videos/chair-tp.mp4"
+                    type="video/mp4">
+          </video>
+        </div> -->
+
+        <!-- <div class="item item-chair-tp">
+          <video poster="" id="chair-tp" autoplay controls muted loop playsinline height="100%">
+            <source src="./static/videos/chair-tp.mp4"
+                    type="video/mp4">
+          </video>
+        </div>
+        <div class="item item-shiba">
+          <video poster="" id="shiba" autoplay controls muted loop playsinline height="100%">
+            <source src="./static/videos/shiba.mp4"
+                    type="video/mp4">
+          </video>
+        </div>
+        <div class="item item-fullbody">
+          <video poster="" id="fullbody" autoplay controls muted loop playsinline height="100%">
+            <source src="./static/videos/fullbody.mp4"
+                    type="video/mp4">
+          </video>
+        </div>
+        <div class="item item-blueshirt">
+          <video poster="" id="blueshirt" autoplay controls muted loop playsinline height="100%">
+            <source src="./static/videos/blueshirt.mp4"
+                    type="video/mp4">
+          </video>
+        </div>
+        <div class="item item-mask">
+          <video poster="" id="mask" autoplay controls muted loop playsinline height="100%">
+            <source src="./static/videos/mask.mp4"
+                    type="video/mp4">
+          </video>
+        </div>
+        <div class="item item-coffee">
+          <video poster="" id="coffee" autoplay controls muted loop playsinline height="100%">
+            <source src="./static/videos/coffee.mp4"
+                    type="video/mp4">
+          </video>
+        </div>
+        <div class="item item-toby">
+          <video poster="" id="toby" autoplay controls muted loop playsinline height="100%">
+            <source src="./static/videos/toby2.mp4"
+                    type="video/mp4">
+          </video>
+        </div>
+      </div>
+    </div>
+  </div>
+</section> -->
+
+
+
+<!-- <div class="row captioned_videos" id="randomVideos">
+  <div class="col-4">
+      <div class="video-compare-container" style="width: 100%">
+          <video class="video lazy" id="ex1" loop playsinline autoplay muted onplay="resizeAndPlay(this)" style="height: 0px;">
+              <source src="./static/videos/blueshirt.mp4" type="video/mp4"></source>
+          </video>
+          <canvas height="752" class="videoMerge" id="ex1Merge" width="1002"></canvas>
+      </div>
+      <h6 class="caption">A teddy bear pushing a shopping cart full of fruits and vegetables.</h6>
+  </div>
+  <div class="col-4">
+      <div class="video-compare-container" style="width: 100%">
+          <video class="video lazy" id="ex2" loop playsinline autoplay muted onplay="resizeAndPlay(this)" style="height: 0px;">
+              <source data-src="./static/videos/blueshirt.mp4" type="video/mp4"></source>
+          </video>
+          <canvas height="752" class="videoMerge" id="ex2Merge" width="1002"></canvas>
+      </div>
+      <h6 class="caption">a sliced loaf of fresh bread.</h6>
+  </div>
+  <div class="col-4">
+      <div class="video-compare-container" style="width: 100%">
+          <video class="video lazy" id="ex3" loop playsinline autoplay muted onplay="resizeAndPlay(this)" style="height: 0px;">
+              <source data-src="https://dreamfusion-cdn.ajayj.com/gallery/a_zoomed_out_DSLR_photo_of_Sydney_opera_house,_aerial_view_rgbdn_hq_15000.mp4" type="video/mp4"></source>
+          </video>
+          <canvas height="752" class="videoMerge" id="ex3Merge" width="1002"></canvas>
+      </div>
+      <h6 class="caption">a zoomed out DSLR photo of Sydney opera house, aerial view.</h6>
+  </div>
+</div> -->
+
+
+
+<section class="hero is-light is-small">
+  <div class="hero-body">
+    <div class="container">
+      <div id="results-carousel" class="carousel results-carousel">
+
+
+        <div class="item item-steve render_wrapper_small">
+          <img src="./static/images/hair/17.1.gif" width="215"/>
+          <img src="./static/images/hair/17.2.gif"  width="215"/>
+        </div>
+        <div class="item item-steve render_wrapper_small">
+          <img src="./static/images/hair/14.1.gif" width="215"/>
+          <img src="./static/images/hair/14.2.gif"  width="215"/>
+        </div>
+        <div class="item item-steve render_wrapper_small">
+          <img src="./static/images/hair/4.1.gif" width="215"/>
+          <img src="./static/images/hair/4.2.gif"  width="215"/>
+        </div>
+        <div class="item item-steve render_wrapper_small">
+          <img src="./static/images/hair/15.1.gif" width="215"/>
+          <img src="./static/images/hair/15.2.gif"  width="215"/>
+        </div>
+        <div class="item item-steve render_wrapper_small">
+          <img src="./static/images/hair/1.1.gif" width="215"/>
+          <img src="./static/images/hair/1.2.gif"  width="215"/>
+        </div>
+        <div class="item item-steve render_wrapper_small">
+          <img src="./static/images/hair/18.1.gif" width="215"/>
+          <img src="./static/images/hair/18.2.gif"  width="215"/>
+        </div>
+        <div class="item item-steve render_wrapper_small">
+          <img src="./static/images/hair/10.1.gif" width="215"/>
+          <img src="./static/images/hair/10.2.gif"  width="215"/>
+        </div>
+        <div class="item item-steve render_wrapper_small">
+          <img src="./static/images/hair/11.1.gif" width="215"/>
+          <img src="./static/images/hair/11.2.gif"  width="215"/>
+        </div>
+        <div class="item item-steve render_wrapper_small">
+          <img src="./static/images/hair/12.1.gif" width="215"/>
+          <img src="./static/images/hair/12.2.gif"  width="215"/>
+        </div>
+        <div class="item item-steve render_wrapper_small">
+          <img src="./static/images/hair/13.1.gif" width="215"/>
+          <img src="./static/images/hair/13.2.gif"  width="215"/>
+        </div>
+        <div class="item item-steve render_wrapper_small">
+          <img src="./static/images/hair/19.1.gif" width="215"/>
+          <img src="./static/images/hair/19.2.gif"  width="215"/>
+        </div>
+        <div class="item item-steve render_wrapper_small">
+          <img src="./static/images/hair/20.1.gif" width="215"/>
+          <img src="./static/images/hair/20.2.gif"  width="215"/>
+        </div>
+        <div class="item item-steve render_wrapper_small">
+          <img src="./static/images/hair/2.1.gif" width="215"/>
+          <img src="./static/images/hair/2.2.gif"  width="215"/>
+        </div>
+        <div class="item item-steve render_wrapper_small">
+          <img src="./static/images/hair/3.1.gif" width="215"/>
+          <img src="./static/images/hair/3.2.gif"  width="215"/>
+        </div>
+        <div class="item item-steve render_wrapper_small">
+          <img src="./static/images/hair/5.1.gif" width="215"/>
+          <img src="./static/images/hair/5.2.gif"  width="215"/>
+        </div>
+        <div class="item item-steve render_wrapper_small">
+          <img src="./static/images/hair/6.1.gif" width="215"/>
+          <img src="./static/images/hair/6.2.gif"  width="215"/>
+        </div>
+
+        <div class="item item-steve render_wrapper_small">
+          <img src="./static/images/hair/7.1.gif" width="215"/>
+          <img src="./static/images/hair/7.2.gif"  width="215"/>
+        </div>
+        <div class="item item-steve render_wrapper_small">
+          <img src="./static/images/hair/8.1.gif" width="215"/>
+          <img src="./static/images/hair/8.2.gif"  width="215"/>
+        </div>
+        <div class="item item-steve render_wrapper_small">
+          <img src="./static/images/hair/9.1.gif" width="215"/>
+          <img src="./static/images/hair/9.2.gif"  width="215"/>
+        </div>
+        <div class="item item-steve render_wrapper_small">
+          <img src="./static/images/hair/16.1.gif" width="215"/>
+          <img src="./static/images/hair/16.2.gif"  width="215"/>
+        </div>
+      </div>
+      <div style="text-align: center">
+        TECA on different <b>hair</b>&ensp;
+        <i class="fas fa-cube fa-2x fa-spin"></i>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<section class="hero is-light is-small">
+  <div class="hero-body">
+    <div class="container">
+      <div id="results-carousel" class="carousel results-carousel">
+        <div class="item item-steve render_wrapper_small">
+          <img src="./static/images/accessories/1.1.gif" width="215"/>
+          <img src="./static/images/accessories/1.2.gif"  width="215"  />
+        </div>
+        <div class="item item-steve render_wrapper_small">
+          <img src="./static/images/accessories/5.1.gif" width="215"/>
+          <img src="./static/images/accessories/5.2.gif"  width="215"  />
+        </div>
+        <div class="item item-steve render_wrapper_small">
+          <img src="./static/images/accessories/2.1.gif"  width="215"/>
+          <img src="./static/images/accessories/2.2.gif" width="215"/>
+        </div>
+        <div class="item item-steve render_wrapper_small">
+          <img src="./static/images/accessories/3.1.gif" width="215" />
+          <img src="./static/images/accessories/3.2.gif"  width="215" />
+        </div>
+        
+        
+        <div class="item item-steve render_wrapper_small">
+          <img src="./static/images/accessories/6.1.gif"  width="215"/>
+          <img src="./static/images/accessories/6.2.gif" width="215"/>
+        </div>
+        <div class="item item-steve render_wrapper_small">
+          <img src="./static/images/accessories/7.1.gif" width="215" />
+          <img src="./static/images/accessories/7.2.gif"  width="215" />
+        </div>
+        <div class="item item-steve render_wrapper_small">
+          <img src="./static/images/accessories/4.1.gif" width="215" />
+          <img src="./static/images/accessories/4.2.gif"  width="215" />
+        </div>
+        <div class="item item-steve render_wrapper_small">
+          <img src="./static/images/accessories/8.1.gif" width="215" />
+          <img src="./static/images/accessories/8.2.gif"  width="215" />
+        </div>
+      </div>
+      <div style="text-align: center">
+        TECA on different <b>accessories</b>&ensp;
+        <i class="fas fa-cube fa-2x fa-spin"></i>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="hero is-light is-small">
+  <div class="hero-body">
+    <div class="container">
+      <div id="results-carousel" class="carousel results-carousel">
+        <div class="item item-steve render_wrapper_small">
+          <img src="./static/images/clothes/1.1.gif" width="215"/>
+          <img src="./static/images/clothes/1.2.gif"  width="215"/>
+        </div>
+        <div class="item item-steve render_wrapper_small">
+          <img src="./static/images/clothes/2.1.gif" width="215"/>
+          <img src="./static/images/clothes/2.2.gif"  width="215"/>
+        </div>
+        
+        <div class="item item-steve render_wrapper_small">
+          <img src="./static/images/clothes/4.1.gif" width="215"/>
+          <img src="./static/images/clothes/4.2.gif"  width="215"/>
+        </div>
+
+        <div class="item item-steve render_wrapper_small">
+          <img src="./static/images/clothes/5.1.gif" width="215"/>
+          <img src="./static/images/clothes/5.2.gif"  width="215"/>
+        </div>
+        <div class="item item-steve render_wrapper_small">
+          <img src="./static/images/clothes/6.1.gif" width="215"/>
+          <img src="./static/images/clothes/6.2.gif"  width="215"/>
+        </div>
+        <div class="item item-steve render_wrapper_small">
+          <img src="./static/images/clothes/7.1.gif" width="215"/>
+          <img src="./static/images/clothes/7.2.gif"  width="215"/>
+        </div>
+        <div class="item item-steve render_wrapper_small">
+          <img src="./static/images/clothes/8.1.gif" width="215"/>
+          <img src="./static/images/clothes/8.2.gif"  width="215"/>
+        </div>
+        <div class="item item-steve render_wrapper_small">
+          <img src="./static/images/clothes/9.1.gif" width="215"/>
+          <img src="./static/images/clothes/9.2.gif"  width="215"/>
+        </div>
+        <div class="item item-steve render_wrapper_small">
+          <img src="./static/images/clothes/10.1.gif" width="215"/>
+          <img src="./static/images/clothes/10.2.gif"  width="215"/>
+        </div>
+        <div class="item item-steve render_wrapper_small">
+          <img src="./static/images/clothes/11.1.gif" width="215"/>
+          <img src="./static/images/clothes/11.2.gif"  width="215"/>
+        </div>
+        <div class="item item-steve render_wrapper_small">
+          <img src="./static/images/clothes/3.1.gif" width="215"/>
+          <img src="./static/images/clothes/3.2.gif"  width="215"/>
+        </div>
+        <div class="item item-steve render_wrapper_small">
+          <img src="./static/images/clothes/12.1.gif" width="215"/>
+          <img src="./static/images/clothes/12.2.gif"  width="215"/>
+        </div>
+        <div class="item item-steve render_wrapper_small">
+          <img src="./static/images/clothes/13.1.gif" width="215"/>
+          <img src="./static/images/clothes/13.2.gif"  width="215"/>
+        </div>
+        <div class="item item-steve render_wrapper_small">
+          <img src="./static/images/clothes/14.1.gif" width="215"/>
+          <img src="./static/images/clothes/14.2.gif"  width="215"/>
+        </div>
+        <div class="item item-steve render_wrapper_small">
+          <img src="./static/images/clothes/15.1.gif" width="215"/>
+          <img src="./static/images/clothes/15.2.gif"  width="215"/>
+        </div>
+      </div>
+      <div style="text-align: center">
+        TECA on different <b>clothings</b>&ensp;
+        <i class="fas fa-cube fa-2x fa-spin"></i>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<section class="section">
+  <div class="container is-max-desktop">
+    <!-- Abstract. -->
+    <div class="columns is-centered has-text-centered"
+    style="margin-top: 15px">
+      <div class="column is-full-width">
+        <h2 class="title is-3">Abstract</h2>
+        <div class="content has-text-justified">
+<!-- <section class="section">
+  <div class="container is-max-desktop"> -->
+    <!-- Abstract. -->
+    <!-- <div class="columns is-centered has-text-centered">
+      <div class="column is-four-fifths">
+        <h2 class="title is-3">Abstract</h2>
+        <div class="content has-text-justified"> -->
+          <p>
+            Our goal is to create a realistic 3D facial avatar with hair and accessories
+            using only a text description. While this challenge has attracted significant
+            recent interest, existing methods either lack realism, produce unrealistic
+            shapes, or do not support editing, such as modifications to the hairstyle. We
+            argue that existing methods are limited because they employ a monolithic
+            modeling approach, using a single representation for the head, face, hair,
+            and accessories. Our observation is that the hair and face, for example, have
+            very different structural qualities that benefit from different representations.
+            Building on this insight, we generate avatars with a compositional model, in
+            which the head, face, and upper body are represented with traditional 3D
+            meshes, and the hair, clothing, and accessories with neural radiance fields
+            (NeRF). The model-based mesh representation provides a strong geometric
+            prior for the face region, improving realism while enabling editing of the person’s appearance. 
+            By using NeRFs to represent the remaining components,
+            our method is able to model and synthesize parts with complex geometry
+            and appearance, such as curly hair and fluffy scarves. Our novel system
+            synthesizes these high-quality compositional avatars from text descriptions.
+            Specifically, we generate a face image using text, fit a parametric shape model
+            to it, and inpaint texture using diffusion models. Conditioned on the generated face, 
+            we sequentially generate style components such as hair or clothing
+            using Score Distillation Sampling (SDS) with guidance from CLIPSeg segmentations. 
+            However, this alone is not sufficient to produce avatars with a
+            high degree of realism. Consequently, we introduce a hierarchical approach
+            to refine the non-face regions using a BLIP-based loss combined with SDS.
+            The experimental results demonstrate that our method, Text-guided generation and Editing of Compositional Avatars (TECA), 
+            produces avatars that are more realistic than those of recent methods while being editable
+            because of their compositional nature. For example, our TECA enables the
+            seamless transfer of compositional features like hairstyles, scarves, and other
+            accessories between avatars. This capability supports applications such as
+            virtual try-on.
+          </p>
+          <!-- <p>
+            We show that <span class="dnerf">Nerfies</span> can turn casually captured selfie
+            photos/videos into deformable NeRF
+            models that allow for photorealistic renderings of the subject from arbitrary
+            viewpoints, which we dub <i>"nerfies"</i>. We evaluate our method by collecting data
+            using a
+            rig with two mobile phones that take time-synchronized photos, yielding train/validation
+            images of the same pose at different viewpoints. We show that our method faithfully
+            reconstructs non-rigidly deforming scenes and reproduces unseen views with high
+            fidelity.
+          </p> -->
+        </div>
+      </div>
+    </div>
+    <!--/ Abstract. -->
+
+
+    
+
+
+    <div class="container is-max-desktop">
+      <!-- Method. -->
+      <div
+        class="columns is-centered has-text-centered"
+        style="margin-top: 15px"
+      >
+        <div class="column is-full-width">
+          <h2 class="title is-3">Method</h2>
+          <img src="./static/images/pipeline.png" />
+          <div class="content has-text-justified" style="padding-top: 15px">
+            <script>
+              MathJax = {
+                tex: {
+                  inlineMath: [['$', '$'], ['\\(', '\\)']]
+                }
+              };
+            </script>
+          <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js">
+            </script>
+            <!-- TECA follows a sequential pipeline to generate realistic avatars.  -->
+            Given a text description, TECA generate a compositional avatar 
+            with a hybrid 3D expicit-implicit representation from <a href="https://yfeng95.github.io/delta/">DELTA</a>. 
+            First, the text input is passed to Stable Diffusion to generate a
+            single face image, which serves as a reference to obtain the geometry by SMPL-X fitting. 
+            We then adopt a texture painting approach, 
+            where the mesh is iteratively painted with a texture corresponding to the text using Stable Diffusion. 
+            Subsequently, style components such as the hair are modeled using NeRF in a latent space, 
+            with optimization guided by an SDS loss ($𝐿_{SDS}$) and a mask loss ($𝐿_{mask}$) with CLIPSeg segmentation, and finally
+            refined in pixel space using $𝐿_{SDS}$ and $𝐿_{mask}$, and an additional BLIP-based loss ($𝐿_{sim}$). 
+            This hybrid modeling approach results in high-quality and realistic avatars.
+
+          </div>
+        </div>
+      </div>
+
+      <!-- <div class="container is-max-desktop">
+        <div class="columns is-centered has-text-centered" style="margin-top: 15px">
+          <div class="column is-full-width">
+            <h2 class="title is-3">Comparisons</h2>
+            <img src="./static/images/comparison_random.gif" width="900" />
+            <div class="content has-text-justified" style="padding-top: 18px">
+              Comparison with NeRF-based representation methods (SJC and Latent-NeRF) and mesh-based painting methods (Latent-Paint and TEXTure).
+              The results are randomly selected without cherry-picking.
+              SJC and Latent-NeRF produce visually distorted and incomplete avatars, due to flawed geometry and low-resolution textures.
+              Latent-Paint allows textures to be well proportioned, but it still suffers from blurring and lack of consistency across viewpoints.
+              TEXTure demonstrates good texture quality but is limited by the mesh topology.
+              In contrast, TECA generates more realistic and natural avatars with view consistency.
+            </div>
+          </div>
+        </div>
+      </div> -->
+
+      <div
+      class="columns is-centered has-text-centered"
+      style="margin-top: 15px"
+    >
+      <div class="column is-full-width">
+        <h2 class="title is-3">TECA Applications</h2>
+        <!-- <h2 class="is-size-6 subtitle has-text-centered" style="padding-top: 10px"> -->
+        <p align="left">
+          <b>Virtual Try-on</b>: 
+          <!-- Since TECA is compositional, components like hairstyles and accessories can be transferred between avatars. 
+          The non-face components adjust in size to adapt to a new head shape. 
+          This makes our generated hairstyles and accessories highly versatile. 
+          For instance, users can input their own avatars and transfer a learned hairstyle to it. -->
+          Generated hair, clothes and other accessories can be transferred directly to the target avatar for virtual try-on application. 
+          <br> 
+          <br> 
+        </p>
+        <!-- </h2> -->
+        <img src="./static/images/virtua-try-on.gif" width=20% class="rounded-corners" margin-right="100" margin-top="100"/>
+        
+        <h2 class="is-size-6 subtitle has-text-centered" style="padding-top: 10px">
+          <p align="left">
+            <b>Animation</b>: 
+            Leveraging the SMPL-X model, we can easily control the avatar for the animation application.
+            <!-- Leveraging the SMPL-X model,  -->
+            <!-- we also gain the flexibility to animate the avatar across various poses and expressions. -->
+          </p>
+          </h2>
+          <img src="./static/images/animate2.gif" width=20% class="rounded-corners" margin-right="100"/>
+        </h2> 
+      </div>
+    </div>
+
+    <!-- Paper video. -->
+    <div class="columns is-centered has-text-centered">
+      <div class="column is-four-fifths">
+        <h2 class="title is-3">Video</h2>
+        <div class="publication-video">
+          <iframe src="https://www.youtube.com/embed/W7NDJt2HJxM?rel=0&amp;showinfo=0"
+                  frameborder="0" allow="autoplay; encrypted-media" allowfullscreen></iframe>
+        </div>
+      </div>
+    </div> 
+    <!--/ Paper video.
+        
+    <div class="column is-full-width">
+      <div class="column is-full-width">
+        <h2 class="title is-4">Related Links</h2>
+          <div class="content has-text-justified">
+            <p>
+              For relared works, please check:
+            </p>
+            <ul>
+              <li>
+                <a href="https://yfeng95.github.io/scarf/">SCARF</a> and <a href="https://yfeng95.github.io/delta/">DELTA</a>
+                uses a hybrid method combining mesh and NeRF to reconstruct an animatable avatar from monocular video.
+              </li>
+              <li>
+                <a href="https://ajayj.com/dreamfields">Dream Fields</a>
+                enables zero-shot text-driven general 3D object generation using CLIP and NeRF.
+              </li>
+              <li>
+                <a href="https://dreamfusion3d.github.io/">DreamFusion</a>
+                enables zero-shot text-driven general 3D object generation using SDS loss to distillate Stable Diffusion.
+              </li>
+              <li>
+                <a href="https://github.com/eladrich/latent-nerf">Latent-NeRF</a>
+                enables zero-shot text-driven general 3D object generation using SDS loss and geometric prior in latent space.
+              </li>
+              <li>
+                <a href="https://texturepaper.github.io/TEXTurePaper/">TEXTure</a>
+                enables zero-shot text-driven 3D object texture generation using Stable Diffusion Inpainting and Stable Diffusion Depth.
+              </li>
+              <li>
+                <a href="https://github.com/hongfz16/AvatarCLIP">AvatarCLIP</a>
+                generate and animate avatars given descriptions of body shapes, appearances and motions.
+              </li>
+              <li>
+                <a href="https://yukangcao.github.io/DreamAvatar/">DreamAvatar</a>
+                generates a 3D human avatar from a given text prompt in canonical and view space.
+              </li>
+              <li>
+                <a href="https://shivangi-aneja.github.io/projects/clipface/">ClipFace</a>
+                enables text-guided editing of a textured 3D morphable face model including expression and texture.
+              </li>
+              <li>
+                <a href="https://sites.google.com/view/dreamface">DreamFace</a>
+                employs a dataset of textures and artist-designed hairstyles, utilizing a CLIP model for component selection and a diffusion model for texture generation.
+              </li>
+            </ul>
+          </div>
+    </div> -->
+
+    
+    <div class="column is-full-width">
+      <h2 class="title is-4">Acknowledgements & Disclosure</h2>
+      <div >
+          <p>This work was partially supported by the Max Planck ETH Center for Learning Systems. 
+            <br>
+            <!-- <b>Disclosure</b>  -->
+            MJB has received research gift funds from Adobe, Intel, Nvidia, Meta/Facebook, and Amazon.  MJB has financial interests in Amazon, Datagen Technologies, and Meshcapade GmbH.  While MJB is a consultant for Meshcapade, his research in this project was performed solely at, and funded solely by, the Max Planck Society.
+      </div>
+  </div>
+  </div>
+</section>
+<!-- <section class="section">
+  <div class="container is-max-desktop">
+
+    <div class="columns is-centered"> -->
+
+      <!-- Visual Effects. -->
+      <!-- <div class="column">
+        <div class="content">
+          <h2 class="title is-3">Visual Effects</h2>
+          <p>
+            Using <i>nerfies</i> you can create fun visual effects. This Dolly zoom effect
+            would be impossible without nerfies since it would require going through a wall.
+          </p>
+          <video id="dollyzoom" autoplay controls muted loop playsinline height="100%">
+            <source src="./static/videos/dollyzoom-stacked.mp4"
+                    type="video/mp4">
+          </video>
+        </div>
+      </div> -->
+      <!--/ Visual Effects. -->
+
+      <!-- Matting. -->
+      <!-- <div class="column">
+        <h2 class="title is-3">Matting</h2>
+        <div class="columns is-centered">
+          <div class="column content">
+            <p>
+              As a byproduct of our method, we can also solve the matting problem by ignoring
+              samples that fall outside of a bounding box during rendering.
+            </p>
+            <video id="matting-video" controls playsinline height="100%">
+              <source src="./static/videos/matting.mp4"
+                      type="video/mp4">
+            </video>
+          </div>
+
+        </div>
+      </div>
+    </div> -->
+    <!--/ Matting. -->
+
+    <!-- Animation. -->
+    <!-- <div class="columns is-centered">
+      <div class="column is-full-width">
+        <h2 class="title is-3">Animation</h2> -->
+
+        <!-- Interpolating. -->
+        <!-- <h3 class="title is-4">Interpolating states</h3>
+        <div class="content has-text-justified">
+          <p>
+            We can also animate the scene by interpolating the deformation latent codes of two input
+            frames. Use the slider here to linearly interpolate between the left frame and the right
+            frame.
+          </p>
+        </div>
+        <div class="columns is-vcentered interpolation-panel">
+          <div class="column is-3 has-text-centered">
+            <img src="./static/images/interpolate_start.jpg"
+                 class="interpolation-image"
+                 alt="Interpolate start reference image."/>
+            <p>Start Frame</p>
+          </div>
+          <div class="column interpolation-video-column">
+            <div id="interpolation-image-wrapper">
+              Loading...
+            </div>
+            <input class="slider is-fullwidth is-large is-info"
+                   id="interpolation-slider"
+                   step="1" min="0" max="100" value="0" type="range">
+          </div>
+          <div class="column is-3 has-text-centered">
+            <img src="./static/images/interpolate_end.jpg"
+                 class="interpolation-image"
+                 alt="Interpolation end reference image."/>
+            <p class="is-bold">End Frame</p>
+          </div>
+        </div>
+        <br/> -->
+        <!--/ Interpolating. -->
+
+        <!-- Re-rendering. -->
+        <!-- <h3 class="title is-4">Re-rendering the input video</h3>
+        <div class="content has-text-justified">
+          <p>
+            Using <span class="dnerf">Nerfies</span>, you can re-render a video from a novel
+            viewpoint such as a stabilized camera by playing back the training deformations.
+          </p>
+        </div>
+        <div class="content has-text-centered">
+          <video id="replay-video"
+                 controls
+                 muted
+                 preload
+                 playsinline
+                 width="75%">
+            <source src="./static/videos/replay.mp4"
+                    type="video/mp4">
+          </video>
+        </div> -->
+        <!--/ Re-rendering. -->
+
+      <!-- </div>
+    </div> -->
+    <!--/ Animation. -->
+
+
+    <!-- Concurrent Work. -->
+    <!-- <div class="columns is-centered">
+      <div class="column is-full-width">
+        <h2 class="title is-3">Related Links</h2>
+
+        <div class="content has-text-justified">
+          <p>
+            There's a lot of excellent work that was introduced around the same time as ours.
+          </p>
+          <p>
+            <a href="https://arxiv.org/abs/2104.09125">Progressive Encoding for Neural Optimization</a> introduces an idea similar to our windowed position encoding for coarse-to-fine optimization.
+          </p>
+          <p>
+            <a href="https://www.albertpumarola.com/research/D-NeRF/index.html">D-NeRF</a> and <a href="https://gvv.mpi-inf.mpg.de/projects/nonrigid_nerf/">NR-NeRF</a>
+            both use deformation fields to model non-rigid scenes.
+          </p>
+          <p>
+            Some works model videos with a NeRF by directly modulating the density, such as <a href="https://video-nerf.github.io/">Video-NeRF</a>, <a href="https://www.cs.cornell.edu/~zl548/NSFF/">NSFF</a>, and <a href="https://neural-3d-video.github.io/">DyNeRF</a>
+          </p>
+          <p>
+            There are probably many more by the time you are reading this. Check out <a href="https://dellaert.github.io/NeRF/">Frank Dellart's survey on recent NeRF papers</a>, and <a href="https://github.com/yenchenlin/awesome-NeRF">Yen-Chen Lin's curated list of NeRF papers</a>.
+          </p>
+        </div>
+      </div>
+    </div> -->
+    <!--/ Concurrent Work. -->
+
+  </div>
+</section>
+
+<section class="section" id="BibTeX">
+  <div class="container is-max-desktop content">
+    <h2 class="title">BibTeX</h2>
+    <pre><code>@article{zhang2023teca,
+      author    = {Zhang, Hao and Feng, Yao and Kulits, Peter and Wen, Yandong, and Thies, Justus and Black, Michael J.},
+      title     = {TECA: Text-Guided Generation and Editing of Compositional 3D Avatars},
+      journal   = {arXiv},
+      year      = {2023},
+}</code></pre>
+  </div>
+</section>
+
+
+
+
+<footer class="footer">
+  <div class="container">
+    <!-- <div class="content has-text-centered">
+      <a class="icon-link"
+         href="./static/videos/nerfies_paper.pdf">
+        <i class="fas fa-file-pdf"></i>
+      </a>
+      <a class="icon-link" href="https://github.com/keunhong" class="external-link" disabled>
+        <i class="fab fa-github"></i>
+      </a>
+    </div> -->
+    <div class="columns is-centered has-text-centered">
+      <div class="column is-8">
+        <div class="content">
+          <h6 class="title is-6">
+            Source code mainly borrowed from 
+            <a rel="license" href="https://github.com/keunhong">Keunhong Park</a>'s
+            <a rel="license" href="https://nerfies.github.io/">Nerfies website</a>.
+          </h6>
+          <!-- <h6 class="title is-6">
+            Please contact <a
+              href="https://haozhang990127.github.io/">Hao Zhang</a> for feedback and questions.
+          </h6> -->
+
+          <!-- <p>
+            Source code mainly borrowed from 
+            <a rel="license" href="https://github.com/keunhong">Keunhong Park</a>'s
+            <a rel="license" href="https://nerfies.github.io/">Nerfies website</a>.
+          </p> -->
+          <!-- <p>
+            Please contact <a
+              href="https://ps.is.mpg.de/person/hzhang">Hao Zhang</a> for feedback and questions.
+          </p> -->
+        </div>
+      </div>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
+
+
+
+<!-- <footer class="footer">
+  <div class="container">
+    <div class="content has-text-centered">
+      <a class="icon-link"
+         href="./static/videos/nerfies_paper.pdf">
+        <i class="fas fa-file-pdf"></i>
+      </a>
+      <a class="icon-link" href="https://github.com/keunhong" class="external-link" disabled>
+        <i class="fab fa-github"></i>
+      </a>
+    </div>
+    <div class="columns is-centered">
+      <div class="column is-8">
+        <div class="content">
+          <p>
+            This website is licensed under a <a rel="license"
+                                                href="http://creativecommons.org/licenses/by-sa/4.0/">Creative
+            Commons Attribution-ShareAlike 4.0 International License</a>.
+          </p>
+          <p>
+            This means you are free to borrow the <a
+              href="https://github.com/nerfies/nerfies.github.io">source code</a> of this website,
+            we just ask that you link back to this page in the footer.
+            Please remember to remove the analytics code included in the header of the website which
+            you do not want on your website.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</footer> -->
+
+</body>
+</html>
